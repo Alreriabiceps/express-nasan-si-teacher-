@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const http = require("http");
 const socketIo = require("socket.io");
+const jwt = require("jsonwebtoken");
 require("dotenv").config();
 
 const app = express();
@@ -33,6 +34,20 @@ app.use("/api/students", require("./routes/students"));
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
+  const token = socket.handshake.auth?.token;
+  if (token) {
+    try {
+      const decoded = jwt.verify(
+        token,
+        process.env.JWT_SECRET ||
+          "your-super-secret-jwt-key-change-this-in-production"
+      );
+      socket.userId = decoded.id;
+    } catch (error) {
+      console.error("Socket auth error:", error.message);
+    }
+  }
+
   socket.on("join", (data) => {
     socket.join(data.room);
     console.log(`User ${socket.id} joined room: ${data.room}`);
@@ -40,6 +55,48 @@ io.on("connection", (socket) => {
       `Current rooms for user ${socket.id}:`,
       Array.from(socket.rooms)
     );
+  });
+
+  socket.on("studentPing", (data = {}) => {
+    const { teacherId, studentName } = data;
+    if (!teacherId) {
+      console.log("studentPing called without teacherId");
+      return;
+    }
+
+    const targetRoom = `teacher-${teacherId}`;
+    console.log(
+      `Forwarding studentPing to ${targetRoom} from ${
+        studentName || "Unknown student"
+      }`
+    );
+
+    io.to(targetRoom).emit("studentPing", {
+      teacherId,
+      studentName: studentName || "A student",
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  socket.on("studentAudioPing", (data = {}) => {
+    const { teacherId, studentName } = data;
+    if (!teacherId) {
+      console.log("studentAudioPing called without teacherId");
+      return;
+    }
+
+    const targetRoom = `teacher-${teacherId}`;
+    console.log(
+      `Forwarding studentAudioPing to ${targetRoom} from ${
+        studentName || "Unknown student"
+      }`
+    );
+
+    io.to(targetRoom).emit("studentAudioPing", {
+      teacherId,
+      studentName: studentName || "A student",
+      timestamp: new Date().toISOString(),
+    });
   });
 
   socket.on("teacherLocationUpdate", (data) => {

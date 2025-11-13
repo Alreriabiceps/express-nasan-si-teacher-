@@ -44,6 +44,11 @@ const teacherSchema = new mongoose.Schema(
       default: "Available",
       trim: true,
     },
+    locationDescription: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     lastSeen: {
       type: Date,
       default: Date.now,

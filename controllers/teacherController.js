@@ -51,6 +51,7 @@ const toggleActiveStatus = async (req, res) => {
         active: teacher.active,
         status: teacher.status,
         location: teacher.location,
+        locationDescription: teacher.locationDescription,
       };
       console.log("Emitting teacherStatusUpdate:", statusData);
       io.to("students").emit("teacherStatusUpdate", statusData);
@@ -64,6 +65,7 @@ const toggleActiveStatus = async (req, res) => {
         active: teacher.active,
         status: teacher.status,
         location: teacher.location,
+        locationDescription: teacher.locationDescription,
       };
       console.log("Emitting teacherStatusUpdate (offline):", statusData);
       io.to("students").emit("teacherStatusUpdate", statusData);
@@ -74,13 +76,14 @@ const toggleActiveStatus = async (req, res) => {
         teacher.active ? "activated" : "deactivated"
       } successfully`,
       teacher: {
-        id: teacher._id,
+        _id: teacher._id,
         name: teacher.name,
         email: teacher.email,
         subject: teacher.subject,
         active: teacher.active,
         status: teacher.status,
         location: teacher.location,
+        locationDescription: teacher.locationDescription,
       },
     });
   } catch (error) {
@@ -114,6 +117,7 @@ const updateLocation = async (req, res) => {
         subject: teacher.subject,
         location: teacher.location,
         status: teacher.status,
+        locationDescription: teacher.locationDescription,
       });
     }
 
@@ -132,7 +136,9 @@ const getTeacherProfile = async (req, res) => {
   try {
     const teacherId = req.userId;
 
-    const teacher = await Teacher.findById(teacherId).select("-password");
+    const teacher = await Teacher.findById(teacherId)
+      .select("-password")
+      .lean();
     if (!teacher) {
       return res.status(404).json({ message: "Teacher not found" });
     }
@@ -148,12 +154,118 @@ const getTeacherProfile = async (req, res) => {
 const getActiveTeachers = async (req, res) => {
   try {
     const activeTeachers = await Teacher.find({ active: true })
-      .select("name subject location status lastSeen active")
+      .select(
+        "name subject location status lastSeen active locationDescription"
+      )
       .sort({ lastSeen: -1 });
 
     res.json({ teachers: activeTeachers });
   } catch (error) {
     console.error("Get active teachers error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// Update teacher status message
+const updateStatusMessage = async (req, res) => {
+  try {
+    const { status } = req.body;
+    const teacherId = req.userId;
+
+    if (typeof status !== "string") {
+      return res.status(400).json({ message: "Status message is required" });
+    }
+
+    const teacher = await Teacher.findById(teacherId);
+    if (!teacher) {
+      return res.status(404).json({ message: "Teacher not found" });
+    }
+
+    teacher.status = status;
+    teacher.lastSeen = new Date();
+
+    await teacher.save();
+
+    const io = req.app.get("io");
+    const statusData = {
+      teacherId: teacher._id,
+      name: teacher.name,
+      subject: teacher.subject,
+      active: teacher.active,
+      status: teacher.status,
+      location: teacher.location,
+      locationDescription: teacher.locationDescription,
+    };
+
+    io.to("students").emit("teacherStatusUpdate", statusData);
+
+    res.json({
+      message: "Status updated successfully",
+      teacher: {
+        _id: teacher._id,
+        name: teacher.name,
+        subject: teacher.subject,
+        active: teacher.active,
+        status: teacher.status,
+        location: teacher.location,
+        locationDescription: teacher.locationDescription,
+      },
+    });
+  } catch (error) {
+    console.error("Update status message error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// Update teacher location description
+const updateLocationDescription = async (req, res) => {
+  try {
+    const { locationDescription } = req.body;
+    const teacherId = req.userId;
+
+    if (typeof locationDescription !== "string") {
+      return res
+        .status(400)
+        .json({ message: "Location description is required" });
+    }
+
+    const teacher = await Teacher.findById(teacherId);
+    if (!teacher) {
+      return res.status(404).json({ message: "Teacher not found" });
+    }
+
+    teacher.locationDescription = locationDescription.trim();
+    teacher.lastSeen = new Date();
+
+    await teacher.save();
+
+    const io = req.app.get("io");
+    const statusData = {
+      teacherId: teacher._id,
+      name: teacher.name,
+      subject: teacher.subject,
+      active: teacher.active,
+      status: teacher.status,
+      location: teacher.location,
+      locationDescription: teacher.locationDescription,
+    };
+
+    io.to("students").emit("teacherStatusUpdate", statusData);
+
+    res.json({
+      message: "Location description updated successfully",
+      teacher: {
+        _id: teacher._id,
+        name: teacher.name,
+        subject: teacher.subject,
+        active: teacher.active,
+        status: teacher.status,
+        location: teacher.location,
+        locationDescription: teacher.locationDescription,
+      },
+    });
+  } catch (error) {
+    console.error("Update location description error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -164,4 +276,6 @@ module.exports = {
   updateLocation,
   getTeacherProfile,
   getActiveTeachers,
+  updateStatusMessage,
+  updateLocationDescription,
 };
