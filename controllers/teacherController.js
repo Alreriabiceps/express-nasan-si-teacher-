@@ -148,7 +148,7 @@ const getTeacherProfile = async (req, res) => {
 const getActiveTeachers = async (req, res) => {
   try {
     const activeTeachers = await Teacher.find({ active: true })
-      .select("name subject location status lastSeen")
+      .select("name subject location status lastSeen active")
       .sort({ lastSeen: -1 });
 
     res.json({ teachers: activeTeachers });
