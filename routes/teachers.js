@@ -8,6 +8,7 @@ const {
   getActiveTeachers,
   updateStatusMessage,
   updateLocationDescription,
+  updatePushToken,
 } = require("../controllers/teacherController");
 
 // Protected routes (require authentication)
@@ -27,6 +28,9 @@ router.put("/status", updateStatusMessage);
 
 // Update location description
 router.put("/location-description", updateLocationDescription);
+
+// Update push notification token
+router.put("/push-token", updatePushToken);
 
 // Get all active teachers (public route for students)
 router.get("/active", getActiveTeachers);

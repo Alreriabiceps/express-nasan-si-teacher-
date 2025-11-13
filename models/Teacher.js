@@ -49,6 +49,10 @@ const teacherSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    pushToken: {
+      type: String,
+      default: null,
+    },
     lastSeen: {
       type: Date,
       default: Date.now,

@@ -4,6 +4,10 @@ const cors = require("cors");
 const http = require("http");
 const socketIo = require("socket.io");
 const jwt = require("jsonwebtoken");
+const {
+  sendStudentPingNotification,
+  sendStudentAudioPingNotification,
+} = require("./services/pushService");
 require("dotenv").config();
 
 const app = express();
@@ -76,6 +80,10 @@ io.on("connection", (socket) => {
       studentName: studentName || "A student",
       timestamp: new Date().toISOString(),
     });
+
+    sendStudentPingNotification({ teacherId, studentName }).catch((error) =>
+      console.error("studentPing notification error:", error)
+    );
   });
 
   socket.on("studentAudioPing", (data = {}) => {
@@ -97,6 +105,10 @@ io.on("connection", (socket) => {
       studentName: studentName || "A student",
       timestamp: new Date().toISOString(),
     });
+
+    sendStudentAudioPingNotification({ teacherId, studentName }).catch(
+      (error) => console.error("studentAudioPing notification error:", error)
+    );
   });
 
   socket.on("teacherLocationUpdate", (data) => {

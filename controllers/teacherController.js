@@ -270,6 +270,31 @@ const updateLocationDescription = async (req, res) => {
   }
 };
 
+// Update teacher push token
+const updatePushToken = async (req, res) => {
+  try {
+    const { token } = req.body;
+    const teacherId = req.userId;
+
+    if (!token) {
+      return res.status(400).json({ message: "Push token is required" });
+    }
+
+    const teacher = await Teacher.findById(teacherId);
+    if (!teacher) {
+      return res.status(404).json({ message: "Teacher not found" });
+    }
+
+    teacher.pushToken = token;
+    await teacher.save();
+
+    res.json({ message: "Push token updated successfully" });
+  } catch (error) {
+    console.error("Update push token error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 module.exports = {
   verifyToken,
   toggleActiveStatus,
@@ -278,4 +303,5 @@ module.exports = {
   getActiveTeachers,
   updateStatusMessage,
   updateLocationDescription,
+  updatePushToken,
 };
